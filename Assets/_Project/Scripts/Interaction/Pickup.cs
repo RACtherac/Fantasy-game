@@ -14,6 +14,8 @@ namespace FantasyGame.Interaction
         public string itemId = "item";
         public string displayName = "Item";
         [TextArea(2, 4)] public string description;
+        [Tooltip("Optional picture shown in the inventory.")]
+        public Sprite icon;
         [Min(1)] public int amount = 1;
 
         [Header("Look")]
@@ -23,7 +25,7 @@ namespace FantasyGame.Interaction
 
         Vector3 startPosition;
 
-        public string Prompt => amount > 1 ? $"Pick up {displayName} ({amount})" : $"Pick up {displayName}";
+        public string Prompt => amount > 1 ? $"pick up {displayName} ({amount})" : $"pick up {displayName}";
 
         public bool CanInteract(GameObject interactor) => interactor.GetComponent<Inventory>() != null;
 
@@ -32,7 +34,7 @@ namespace FantasyGame.Interaction
             var inventory = interactor.GetComponent<Inventory>();
             if (inventory == null) return;
 
-            inventory.Add(itemId, displayName, description, amount);
+            inventory.Add(itemId, displayName, description, amount, icon);
             GameEvents.Notify(amount > 1 ? $"+{amount} {displayName}" : $"+ {displayName}");
             Destroy(gameObject);
         }

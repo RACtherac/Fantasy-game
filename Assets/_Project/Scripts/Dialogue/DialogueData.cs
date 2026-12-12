@@ -24,6 +24,7 @@ namespace FantasyGame.Dialogue
         public string giveItemId;
         public string giveItemName;
         [TextArea(1, 3)] public string giveItemDescription;
+        public Sprite giveItemIcon;
         [Min(1)] public int giveAmount = 1;
     }
 

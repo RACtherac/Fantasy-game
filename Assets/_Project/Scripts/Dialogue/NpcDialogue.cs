@@ -32,7 +32,7 @@ namespace FantasyGame.Dialogue
             new DialogueNode { text = "Then mind the road. It is not as safe as it was." },
         };
 
-        public string Prompt => $"Talk to {displayName}";
+        public string Prompt => $"talk to {displayName}";
 
         public bool CanInteract(GameObject interactor) => nodes.Count > 0 && !DialogueRunner.IsActive;
 

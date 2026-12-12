@@ -7,7 +7,7 @@ using FantasyGame.Items;
 namespace FantasyGame.Dialogue
 {
     /// <summary>
-    /// Runs one conversation at a time. DialogueWindow draws it and calls <see cref="Continue"/> / <see cref="Choose"/>.
+    /// Runs one conversation at a time. DialogueUI shows it and calls <see cref="Continue"/> / <see cref="Choose"/>.
     /// While a conversation runs, gameplay input is off and the cursor is free.
     /// </summary>
     public static class DialogueRunner
@@ -84,7 +84,7 @@ namespace FantasyGame.Dialogue
                 if (!string.IsNullOrEmpty(choice.giveItemId))
                 {
                     string name = string.IsNullOrEmpty(choice.giveItemName) ? choice.giveItemId : choice.giveItemName;
-                    playerInventory.Add(choice.giveItemId, name, choice.giveItemDescription, choice.giveAmount);
+                    playerInventory.Add(choice.giveItemId, name, choice.giveItemDescription, choice.giveAmount, choice.giveItemIcon);
                     GameEvents.Notify(choice.giveAmount > 1 ? $"+{choice.giveAmount} {name}" : $"+ {name}");
                 }
             }

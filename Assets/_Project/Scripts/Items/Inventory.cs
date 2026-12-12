@@ -12,11 +12,13 @@ namespace FantasyGame.Items
         public string id;
         public string displayName;
         [TextArea(1, 3)] public string description;
+        [Tooltip("Optional picture for inventory slots.")]
+        public Sprite icon;
         public int count;
     }
 
     /// <summary>
-    /// Goes on the player. Holds what has been picked up. Press I to view it (drawn by InventoryWindow).
+    /// Goes on the player. Holds what has been picked up. Press I to view it (shown by InventoryUI).
     /// Items need no asset: each is just an id, a name and a description, set on the Pickup.
     /// </summary>
     public class Inventory : MonoBehaviour
@@ -33,7 +35,7 @@ namespace FantasyGame.Items
 
         public bool Has(string id, int amount = 1) => Count(id) >= Mathf.Max(1, amount);
 
-        public void Add(string id, string displayName, string description, int amount = 1)
+        public void Add(string id, string displayName, string description, int amount = 1, Sprite icon = null)
         {
             if (string.IsNullOrEmpty(id) || amount <= 0) return;
 
@@ -45,12 +47,14 @@ namespace FantasyGame.Items
                     id = id,
                     displayName = string.IsNullOrEmpty(displayName) ? id : displayName,
                     description = description,
+                    icon = icon,
                     count = amount,
                 });
             }
             else
             {
                 stack.count += amount;
+                if (stack.icon == null) stack.icon = icon;
             }
 
             GameEvents.RaiseItemCollected(id, amount);

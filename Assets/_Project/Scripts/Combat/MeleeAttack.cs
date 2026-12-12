@@ -10,6 +10,8 @@ namespace FantasyGame.Combat
     {
         public string name = "Attack";
         public float damage = 20f;
+        [Tooltip("Stamina spent to start the attack (player only; enemies attack for free).")]
+        public float staminaCost = 15f;
 
         [Header("Timing (seconds)")]
         [Tooltip("Wind-up before the hit can land.")]

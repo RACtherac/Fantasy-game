@@ -29,6 +29,7 @@ namespace FantasyGame.Core
 
         // --- Always available ---
         public static InputAction Inventory { get; private set; }
+        public static InputAction QuestLog { get; private set; }
         public static InputAction Submit { get; private set; }
         public static InputAction Cancel { get; private set; }
 
@@ -62,6 +63,7 @@ namespace FantasyGame.Core
 
             ui = new InputActionMap("UI");
             Inventory = AddButton(ui, "Inventory", "<Keyboard>/i", "<Gamepad>/select");
+            QuestLog  = AddButton(ui, "QuestLog",  "<Keyboard>/j", "<Gamepad>/start");
             Submit    = AddButton(ui, "Submit",    "<Keyboard>/space", "<Keyboard>/enter", "<Keyboard>/numpadEnter", "<Gamepad>/buttonSouth");
             Cancel    = AddButton(ui, "Cancel",    "<Keyboard>/escape", "<Gamepad>/buttonEast");
 

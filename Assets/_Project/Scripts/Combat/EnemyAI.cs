@@ -17,6 +17,9 @@ namespace FantasyGame.Combat
     {
         public enum State { Idle, Wander, Chase, Attack, Stagger, Return, Dead }
 
+        [Tooltip("Kind of enemy, for quests (\"Kill 3 wolf\"). Several enemies can share one id.")]
+        public string enemyId = "enemy";
+
         [Header("Senses")]
         public float detectionRange = 12f;
         [Tooltip("Stops chasing when the player gets this far away.")]
@@ -307,6 +310,7 @@ namespace FantasyGame.Combat
         void OnDied()
         {
             Enter(State.Dead);
+            GameEvents.RaiseEnemyKilled(enemyId);
             planarVelocity = Vector3.zero;
             if (windupIndicator != null) windupIndicator.SetActive(false);
 

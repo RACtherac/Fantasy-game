@@ -3,6 +3,7 @@ using UnityEngine;
 using FantasyGame.Core;
 using FantasyGame.Interaction;
 using FantasyGame.Player;
+using FantasyGame.Quests;
 
 namespace FantasyGame.Dialogue
 {
@@ -32,7 +33,24 @@ namespace FantasyGame.Dialogue
             new DialogueNode { text = "Then mind the road. It is not as safe as it was." },
         };
 
+        [Tooltip("Optional: start somewhere other than node 0 depending on quests. The first rule that matches wins.")]
+        public List<DialogueStartRule> startRules = new List<DialogueStartRule>();
+
         public string Prompt => $"talk to {displayName}";
+
+        /// <summary>The node the conversation opens with right now.</summary>
+        public int StartNode
+        {
+            get
+            {
+                var log = QuestLog.Instance;
+                if (log != null)
+                    foreach (var rule in startRules)
+                        if (!string.IsNullOrEmpty(rule.questId) && log.GetState(rule.questId) == rule.whenState)
+                            return rule.startNode;
+                return 0;
+            }
+        }
 
         public bool CanInteract(GameObject interactor) => nodes.Count > 0 && !DialogueRunner.IsActive;
 

@@ -1,10 +1,8 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using FantasyGame.Core;
-using FantasyGame.Dialogue;
 using FantasyGame.Items;
 
 namespace FantasyGame.UI
@@ -75,7 +73,7 @@ namespace FantasyGame.UI
             if (GameInput.Inventory.WasPressedThisFrame())
             {
                 if (IsOpen) Close();
-                else if (!DialogueRunner.IsActive) Open();
+                else if (!UIState.IsBlocking) Open(); // not over dialogue or another window
                 return;
             }
             if (!IsOpen) return;
@@ -86,7 +84,7 @@ namespace FantasyGame.UI
                 return;
             }
 
-            int step = NavigationStep();
+            int step = UIUtil.NavigationStep();
             if (step != 0 && slots.Count > 0) Select((selected + step + slots.Count) % slots.Count);
         }
 
@@ -165,23 +163,6 @@ namespace FantasyGame.UI
                 detailIcon.sprite = stack != null ? stack.icon : null;
                 detailIcon.enabled = stack != null && stack.icon != null;
             }
-        }
-
-        static int NavigationStep()
-        {
-            var kb = Keyboard.current;
-            if (kb != null)
-            {
-                if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame) return -1;
-                if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame) return 1;
-            }
-            var pad = Gamepad.current;
-            if (pad != null)
-            {
-                if (pad.dpad.up.wasPressedThisFrame || pad.dpad.left.wasPressedThisFrame) return -1;
-                if (pad.dpad.down.wasPressedThisFrame || pad.dpad.right.wasPressedThisFrame) return 1;
-            }
-            return 0;
         }
     }
 }

@@ -62,5 +62,23 @@ namespace FantasyGame.UI
             string text = action.GetBindingDisplayString(0);
             return string.IsNullOrEmpty(text) ? fallback : text;
         }
+
+        /// <summary>-1 / +1 when W/S, A/D, the arrows or the d-pad was pressed this frame (moving through a list), else 0.</summary>
+        public static int NavigationStep()
+        {
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame) return -1;
+                if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame) return 1;
+            }
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            if (pad != null)
+            {
+                if (pad.dpad.up.wasPressedThisFrame || pad.dpad.left.wasPressedThisFrame) return -1;
+                if (pad.dpad.down.wasPressedThisFrame || pad.dpad.right.wasPressedThisFrame) return 1;
+            }
+            return 0;
+        }
     }
 }

@@ -34,6 +34,11 @@ namespace FantasyGame.Player
         [Tooltip("Seconds after the dodge starts during which hits are ignored.")]
         public Vector2 dodgeInvulnerability = new Vector2(0.02f, 0.3f);
 
+        [Header("Stamina (used when the player has a Stamina component)")]
+        public float dodgeStaminaCost = 20f;
+        [Tooltip("Stamina per second while sprinting.")]
+        public float sprintStaminaPerSecond = 12f;
+
         [Header("References")]
         [Tooltip("If empty, the ThirdPersonCamera in the scene is used.")]
         public ThirdPersonCamera cameraRig;
@@ -53,6 +58,7 @@ namespace FantasyGame.Player
 
         CharacterController cc;
         LockOnTargeter lockOn;
+        Stamina stamina;
         Health health;
         AnimatorParams anim;
 
@@ -71,6 +77,7 @@ namespace FantasyGame.Player
             cc = GetComponent<CharacterController>();
             lockOn = GetComponent<LockOnTargeter>();
             health = GetComponent<Health>();
+            stamina = GetComponent<Stamina>();
             anim = new AnimatorParams(GetComponentInChildren<Animator>());
             if (health != null)
             {
@@ -105,7 +112,9 @@ namespace FantasyGame.Player
             }
             else
             {
-                IsSprinting = canMove && GameInput.Sprint.IsPressed() && MoveInput.sqrMagnitude > 0.1f;
+                IsSprinting = canMove && GameInput.Sprint.IsPressed() && MoveInput.sqrMagnitude > 0.1f
+                              && (stamina == null || !stamina.Exhausted);
+                if (IsSprinting && stamina != null) stamina.Drain(sprintStaminaPerSecond * dt);
                 float speed = IsSprinting ? sprintSpeed : runSpeed;
                 Vector3 wanted = canMove ? MoveInput * speed : Vector3.zero;
                 planarVelocity = Vector3.MoveTowards(planarVelocity, wanted, acceleration * dt);
@@ -150,6 +159,7 @@ namespace FantasyGame.Player
             if (IsDodging || Time.time - lastDodgeEnd < dodgeCooldown) return false;
             if (MovementLocked && !DodgeCancelAllowed) return false;
             if (forcedActive && !DodgeCancelAllowed) return false; // mid-knockback
+            if (stamina != null && !stamina.TrySpend(dodgeStaminaCost)) return false;
 
             DodgeStarted?.Invoke(); // combat drops its movement lock here
             DodgeCancelAllowed = false;

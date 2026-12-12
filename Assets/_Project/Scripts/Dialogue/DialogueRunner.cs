@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using FantasyGame.Core;
 using FantasyGame.Items;
+using FantasyGame.Quests;
 
 namespace FantasyGame.Dialogue
 {
@@ -33,7 +34,7 @@ namespace FantasyGame.Dialogue
             }
         }
 
-        /// <summary>Choices of the current node the player is allowed to pick (item requirements met).</summary>
+        /// <summary>Choices of the current node the player is allowed to pick (item and quest conditions met).</summary>
         public static IReadOnlyList<DialogueChoice> Choices => visibleChoices;
 
         public static event Action Started;
@@ -49,7 +50,7 @@ namespace FantasyGame.Dialogue
             playerInventory = player != null ? player.GetComponent<Inventory>() : null;
             UIState.Push(uiKey);
             Started?.Invoke();
-            GoTo(0);
+            GoTo(npc.StartNode);
         }
 
         /// <summary>True when the current node shows a Continue button instead of choices.</summary>
@@ -73,6 +74,10 @@ namespace FantasyGame.Dialogue
             if (!IsActive || index < 0 || index >= visibleChoices.Count) return;
             var choice = visibleChoices[index];
 
+            // Hand in first: the quest takes its own items, before this choice takes or gives any.
+            var quests = QuestLog.Instance;
+            if (quests != null && !string.IsNullOrEmpty(choice.completeQuestId)) quests.CompleteQuest(choice.completeQuestId);
+
             if (playerInventory != null)
             {
                 if (choice.takeRequiredItem && !string.IsNullOrEmpty(choice.requiresItemId))
@@ -87,6 +92,15 @@ namespace FantasyGame.Dialogue
                     playerInventory.Add(choice.giveItemId, name, choice.giveItemDescription, choice.giveAmount, choice.giveItemIcon);
                     GameEvents.Notify(choice.giveAmount > 1 ? $"+{choice.giveAmount} {name}" : $"+ {name}");
                 }
+            }
+
+            if (quests != null)
+            {
+                if (!string.IsNullOrEmpty(choice.startQuestId)) quests.StartQuest(choice.startQuestId);
+            }
+            else if (!string.IsNullOrEmpty(choice.startQuestId) || !string.IsNullOrEmpty(choice.completeQuestId))
+            {
+                Debug.LogWarning("[Dialogue] A choice uses a quest but there is no QuestLog. Add one to the player.");
             }
 
             GoTo(choice.nextNode);
@@ -123,8 +137,23 @@ namespace FantasyGame.Dialogue
 
         static bool IsAvailable(DialogueChoice choice)
         {
-            if (string.IsNullOrEmpty(choice.requiresItemId)) return true;
-            return playerInventory != null && playerInventory.Has(choice.requiresItemId, choice.requiresAmount);
+            if (!string.IsNullOrEmpty(choice.requiresItemId)
+                && (playerInventory == null || !playerInventory.Has(choice.requiresItemId, choice.requiresAmount)))
+                return false;
+
+            var quests = QuestLog.Instance;
+            bool usesQuests = !string.IsNullOrEmpty(choice.startQuestId) || !string.IsNullOrEmpty(choice.completeQuestId)
+                              || !string.IsNullOrEmpty(choice.showIfQuestId);
+            if (!usesQuests) return true;
+            if (quests == null) return string.IsNullOrEmpty(choice.completeQuestId) && string.IsNullOrEmpty(choice.showIfQuestId);
+
+            if (!string.IsNullOrEmpty(choice.startQuestId) && quests.GetState(choice.startQuestId) != QuestState.NotStarted)
+                return false; // already taken
+            if (!string.IsNullOrEmpty(choice.completeQuestId) && quests.GetState(choice.completeQuestId) != QuestState.ReadyToTurnIn)
+                return false; // nothing to hand in yet
+            if (!string.IsNullOrEmpty(choice.showIfQuestId) && quests.GetState(choice.showIfQuestId) != choice.showIfQuestState)
+                return false;
+            return true;
         }
 
         static string NameOf(string itemId)

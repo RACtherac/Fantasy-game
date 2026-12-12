@@ -9,10 +9,12 @@ Third-person fantasy game in Unity **6000.6.9f1**. This repo holds scripts only:
 | Camera | `CameraSystem/ThirdPersonCamera` | Orbits freely around the player with mouse or right stick. Scroll zooms. Walls push the camera in. While locked on, it swings round to keep the target in view. |
 | Movement | `Player/PlayerController` | Camera-relative run, sprint, jump, gravity and a dodge roll that can't be hit during its first part. Faces where you walk; strafes around the target while locked on. |
 | Lock-on | `Combat/LockOnTargeter`, `Combat/LockOnTarget`, `Combat/Health`, `UI/LockOnMarkerUI` | Locks on to the enemy nearest the screen centre. Flick the mouse or stick left/right to switch target. Drops the lock when the target dies, gets too far away or stays out of sight. The marker follows the target. |
+| Stamina | `Player/Stamina`, `UI/StaminaBarUI` | Attacks and dodges cost stamina; sprinting drains it. It refills after a short pause. Run dry and sprinting stays off until it recovers a bit. The bar flashes when you try something without enough. |
 | Combat | `Player/PlayerCombat`, `Combat/MeleeAttack`, `Combat/Health`, `Combat/EnemyAI`, `Combat/DamageFlash`, `Player/PlayerRespawn` | Three-hit light combo and a slow heavy attack that turn toward the locked or nearest enemy. Hits push and stagger; a short freeze-frame and camera shake sell the impact. Enemies wander, chase, wind up (with an optional warning glow) and swing back, get interrupted by your hits, give up if pulled too far from home, and fall over when killed (optionally dropping loot). Dead players come back at a respawn point. |
 | Interaction | `Interaction/Interactor`, `Interaction/Pickup`, `UI/InteractPromptUI` | When the player is close to something, "Press E to pick up Silver Key" / "Press E to talk to Edda" appears. It disappears when they walk away. |
 | Inventory | `Items/Inventory`, `UI/InventoryUI`, `UI/InventorySlotUI` | Picked-up items stack by id. Press **I** to open your inventory window; click a slot to see its name, description and icon. |
 | Dialogue | `Dialogue/NpcDialogue`, `Dialogue/DialogueRunner`, `UI/DialogueUI`, `UI/DialogueChoiceUI` | Conversation window with choice buttons and typed-out text. A choice can require an item, take it, or give one. |
+| Quests | `Quests/QuestLog`, `Quests/QuestArea`, `Quests/QuestSignal`, `UI/QuestLogUI`, `UI/QuestEntryUI`, `UI/QuestTrackerUI` | Quests with objectives (collect items, kill enemies, talk to someone, reach a place, use something), started and handed in through dialogue choices, with item rewards. Press **J** for the quest log; the tracked quest stays on screen. |
 | Other UI | `UI/HealthBarUI`, `UI/NotificationUI`, `Core/CursorController` | Player health bar, "+ Silver Key" pop-ups, cursor lock. |
 
 ## Controls
@@ -31,6 +33,7 @@ Third-person fantasy game in Unity **6000.6.9f1**. This repo holds scripts only:
 | Lock on / release | Tab or middle mouse | Right stick press |
 | Switch target (while locked) | Flick mouse left/right | Flick right stick |
 | Inventory | I | Select / View |
+| Quest log | J | Start / Menu |
 | Dialogue choice | 1-9, click, or W/S + Space | D-pad + A |
 | Skip typing / continue | Space or Enter | A / Cross |
 | Close window / leave talk | Esc | B / Circle |
@@ -41,13 +44,14 @@ Third-person fantasy game in Unity **6000.6.9f1**. This repo holds scripts only:
 2. Create a new scene. Add a **Plane** for the ground.
 3. **Player:** create a **Capsule**, set its tag to `Player`, and remove its Capsule Collider. Then add:
    - `Character Controller` (Center Y = 1, Height = 2), with the capsule raised so its feet sit on the ground
-   - `PlayerController`, `PlayerCombat`, `PlayerRespawn`, `LockOnTargeter`, `Interactor`, `Inventory`, `Health`
+   - `PlayerController`, `PlayerCombat`, `PlayerRespawn`, `LockOnTargeter`, `Interactor`, `Inventory`, `Health`, `Stamina`, `QuestLog`
    - optional `DamageFlash` so the player blinks red when hit
 4. **Camera:** add `ThirdPersonCamera` to the **Main Camera**. It finds the player by the `Player` tag.
 5. **Cursor:** add `CursorController` to any object.
 6. **Enemies:** create a **Capsule**, remove its Capsule Collider and add `EnemyAI` (it adds Character Controller, Health and LockOnTarget). Set the Character Controller Center Y = 1, set **Display Name** on LockOnTarget, and add `DamageFlash` for a red blink on hits. Tune attacks, ranges, speeds and loot on `EnemyAI`; select the enemy to see its detection (yellow), attack (red) and leash (blue) ranges. For a training dummy that never fights back, use just `Health` + `LockOnTarget` + a collider.
 7. **Pickups:** any object with a collider plus `Pickup`. Set **Item Id** (for example `silver_key`), **Display Name**, **Description** and optionally an **Icon** sprite. Pickups with the same id stack.
 8. **People:** any object with a collider plus `NpcDialogue`. It starts with a two-line sample conversation you can edit in the Inspector.
+9. **Quest places and things (optional):** for "go to the tower", add a Box Collider with **Is Trigger** ticked and `QuestArea` (set **Area Id**). For "pull the lever", add a collider and `QuestSignal` (set **Signal Id**, tick **Use With Interact**, Prompt `pull the lever`). Give enemies an **Enemy Id** on `EnemyAI` (for example `wolf`) for kill quests.
 
 ## Hooking up the UI
 
@@ -62,6 +66,10 @@ Create a **Canvas** (**GameObject > UI > Canvas**; Unity adds an EventSystem wit
 | `DialogueChoiceUI` (on the choice prefab) | **Button**, **Label**, optional **Highlight** (shown when picked with keys or gamepad). |
 | `LockOnMarkerUI` | **Marker**: a RectTransform such as a reticle Image. Optional **Name Text** and **Health Fill** (an Image with Image Type = Filled); make them children of the marker so they move with it. |
 | `HealthBarUI` | **Fill**: an Image with Image Type = Filled. Optional **Value Text**. |
+| `StaminaBarUI` | **Fill**: an Image with Image Type = Filled. Optional **Value Text**. Colours for normal, exhausted and the "not enough" flash. Tick **Hide When Full** to fade the bar away while stamina is full. |
+| `QuestLogUI` | **Window**: the quest log panel. **Entry Container** (Vertical Layout Group) and **Entry Prefab** (prefab with `QuestEntryUI`). Optional **Empty Message** and **Details**: title, description, state, objectives and rewards texts, and a **Rewards Panel** hidden when there are no rewards. |
+| `QuestEntryUI` (on the entry prefab) | **Button**, **Title Text**, and optionally **State Text**, **Tracked Marker**, **Selected Highlight** and a **Canvas Group** to fade finished quests. |
+| `QuestTrackerUI` | **Panel** (hidden when nothing is tracked), **Title Text**, **Objectives Text**. Done objectives are struck through; change **Done Format** / **Todo Format** to style them. |
 | `NotificationUI` | **Container** (Vertical Layout Group) and **Message Prefab** (a TMP text, or a panel with one inside; add a CanvasGroup to fade it out). |
 
 Slot, choice and message prefabs can be real prefab assets or disabled children of their container; either works as a template. Buttons are hooked up from code, so leave their OnClick lists empty. The inventory's **Toggle()** can be put on a close button's OnClick.
@@ -82,19 +90,55 @@ Example: an NPC who wants a key.
 | 0 | "Have you found my key?" | "Here it is." (requires `silver_key`, take it, next 1) · "Not yet." (next -1) |
 | 1 | "Thank you! Take this." | "Thanks." (gives `healing_herb`, next -1) |
 
+## Writing quests
+
+All quests are written in the **Quests** list on the player's `QuestLog` (it starts with a sample, "Herbs for the Healer"). Each quest has an **Id**, a **Title**, a **Description**, a list of **Objectives** and optional **Rewards** (items).
+
+| Objective type | Target | Counts when |
+| --- | --- | --- |
+| Collect | item id | the player carries that many (dropping them undoes it). Tick **Take Items On Turn In** to hand them over. |
+| Kill | enemy id from `EnemyAI` (empty = any enemy) | an enemy with that id dies |
+| TalkTo | npc id from `NpcDialogue` | the player talks to that NPC |
+| Reach | area id from `QuestArea` | the player walks into that trigger |
+| Signal | signal id from `QuestSignal` | it is used with E, or its `Send()` is called |
+
+- **In Order**: objectives unlock one at a time, top to bottom. Off: all at once.
+- **Needs Turn In**: when everything is done the quest waits for you to go back and hand it in (the tracker shows **Turn In Text**). Off: it completes by itself the moment the last objective is done.
+
+Quests are started and handed in from dialogue choices:
+
+- **Start Quest Id** starts the quest. The choice hides itself once the quest has started.
+- **Complete Quest Id** hands the quest in and gives the rewards. The choice only shows while the quest is ready to hand in.
+- **Show If Quest Id / State** shows a choice only while a quest is in a given state (Not Started, Active, Ready To Turn In, Completed).
+- **Start Rules** on `NpcDialogue` make the NPC open at a different node depending on a quest, so they don't repeat their offer.
+
+Example: the healer, with the sample `herbs` quest (3 x `herb` pickups placed in the world).
+
+| # | Text | Choices |
+| --- | --- | --- |
+| 0 | "The wounded need herbs. Can you find three?" | "I'll find them." (start quest `herbs`, next 1) · "Not now." (next -1) |
+| 1 | "Bless you. They grow by the river." | (none, next -1) |
+| 2 | "Any luck with the herbs?" | "Here they are." (complete quest `herbs`, next 3) · "Still looking." (next -1) |
+| 3 | "These will save lives. Thank you." | (none, next -1) |
+| 4 | "The wounded are healing well, thanks to you." | (none, next -1) |
+
+Start Rules: `herbs` **Active** → node 2, `herbs` **Ready To Turn In** → node 2, `herbs` **Completed** → node 4.
+
 ## Project layout
 
 ```
 Assets/_Project/Scripts/
   Core/          GameInput (all key bindings, in code), UIState (cursor + input while windows are open), GameEvents, CursorController, AnimatorParams
   CameraSystem/  ThirdPersonCamera
-  Player/        PlayerController, PlayerCombat, PlayerRespawn
+  Player/        PlayerController, PlayerCombat, PlayerRespawn, Stamina
   Combat/        Health (+ DamageInfo, Team), MeleeAttack (+ AttackData), EnemyAI, DamageFlash, LockOnTarget, LockOnTargeter
   Interaction/   IInteractable, Interactor, Pickup
   Items/         Inventory
   Dialogue/      DialogueData, NpcDialogue, DialogueRunner
+  Quests/        QuestData (+ QuestDefinition, QuestObjective, QuestProgress), QuestLog, QuestArea, QuestSignal
   UI/            InteractPromptUI, InventoryUI, InventorySlotUI, DialogueUI, DialogueChoiceUI,
-                 LockOnMarkerUI, HealthBarUI, NotificationUI, UIUtil
+                 LockOnMarkerUI, HealthBarUI, StaminaBarUI, NotificationUI,
+                 QuestLogUI, QuestEntryUI, QuestTrackerUI, QuestText, UIUtil
 ```
 
 Key bindings live in `Core/GameInput.cs`. Any object can be made interactable by implementing `IInteractable`; its `Prompt` is the lower-case action ("open the gate") that follows "Press E to".
@@ -106,6 +150,7 @@ Every attack is an **AttackData** you edit in the Inspector (`PlayerCombat` > Li
 | Field | Meaning |
 | --- | --- |
 | Damage | Hit points taken off. |
+| Stamina Cost | Stamina spent to start the attack (player only). Light hits cost 12/12/18, the heavy 30. Dodge cost and sprint drain are on `PlayerController`; max stamina, refill speed and pause are on `Stamina`. |
 | Windup / Active / Recovery | Seconds before the hit, while it can land, and after. The next combo hit or a dodge can cut into Recovery. |
 | Range / Arc | How far in front, and how wide (degrees), the swing reaches. |
 | Lunge | Metres the attacker steps in. |

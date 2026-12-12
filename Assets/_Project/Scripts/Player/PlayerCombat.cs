@@ -19,13 +19,13 @@ namespace FantasyGame.Player
         [Header("Attacks")]
         public AttackData[] lightCombo =
         {
-            new AttackData { name = "Light 1", damage = 18f, windup = 0.14f, active = 0.1f, recovery = 0.3f,  lunge = 0.6f, knockback = 0.4f, stagger = 0.3f, animTrigger = "Attack1" },
-            new AttackData { name = "Light 2", damage = 20f, windup = 0.12f, active = 0.1f, recovery = 0.32f, lunge = 0.6f, knockback = 0.4f, stagger = 0.3f, animTrigger = "Attack2" },
-            new AttackData { name = "Light 3", damage = 30f, windup = 0.2f,  active = 0.12f, recovery = 0.5f, lunge = 1.0f, knockback = 1.2f, stagger = 0.6f, arc = 160f, animTrigger = "Attack3" },
+            new AttackData { name = "Light 1", damage = 18f, staminaCost = 12f, windup = 0.14f, active = 0.1f, recovery = 0.3f,  lunge = 0.6f, knockback = 0.4f, stagger = 0.3f, animTrigger = "Attack1" },
+            new AttackData { name = "Light 2", damage = 20f, staminaCost = 12f, windup = 0.12f, active = 0.1f, recovery = 0.32f, lunge = 0.6f, knockback = 0.4f, stagger = 0.3f, animTrigger = "Attack2" },
+            new AttackData { name = "Light 3", damage = 30f, staminaCost = 18f, windup = 0.2f,  active = 0.12f, recovery = 0.5f, lunge = 1.0f, knockback = 1.2f, stagger = 0.6f, arc = 160f, animTrigger = "Attack3" },
         };
         public AttackData heavyAttack = new AttackData
         {
-            name = "Heavy", damage = 45f, windup = 0.45f, active = 0.14f, recovery = 0.6f,
+            name = "Heavy", damage = 45f, staminaCost = 30f, windup = 0.45f, active = 0.14f, recovery = 0.6f,
             range = 2.6f, arc = 110f, lunge = 1.2f, knockback = 2f, stagger = 0.9f, animTrigger = "HeavyAttack",
         };
         [Tooltip("Seconds after an attack ends during which the next light attack continues the combo.")]
@@ -61,6 +61,7 @@ namespace FantasyGame.Player
         PlayerController controller;
         Health health;
         LockOnTargeter lockOn;
+        Stamina stamina;
         ThirdPersonCamera cameraRig;
         AnimatorParams anim;
 
@@ -78,6 +79,7 @@ namespace FantasyGame.Player
             controller = GetComponent<PlayerController>();
             health = GetComponent<Health>();
             lockOn = GetComponent<LockOnTargeter>();
+            stamina = GetComponent<Stamina>();
             anim = new AnimatorParams(GetComponentInChildren<Animator>());
 
             controller.DodgeStarted += CancelAttack;
@@ -115,16 +117,25 @@ namespace FantasyGame.Player
 
             if (wantHeavy && (!wantLight || bufferedHeavyTime > bufferedLightTime))
             {
-                comboIndex = 0;
-                StartAttack(heavyAttack);
+                if (TrySpendStamina(heavyAttack))
+                {
+                    comboIndex = 0;
+                    StartAttack(heavyAttack);
+                }
             }
             else if (lightCombo != null && lightCombo.Length > 0)
             {
-                StartAttack(lightCombo[comboIndex % lightCombo.Length]);
-                comboIndex = (comboIndex + 1) % lightCombo.Length;
+                var attack = lightCombo[comboIndex % lightCombo.Length];
+                if (TrySpendStamina(attack))
+                {
+                    StartAttack(attack);
+                    comboIndex = (comboIndex + 1) % lightCombo.Length;
+                }
             }
-            bufferedLightTime = bufferedHeavyTime = -10f;
+            bufferedLightTime = bufferedHeavyTime = -10f; // a press with no stamina is dropped, not saved for later
         }
+
+        bool TrySpendStamina(AttackData attack) => stamina == null || stamina.TrySpend(attack.staminaCost);
 
         void StartAttack(AttackData attack)
         {

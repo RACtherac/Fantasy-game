@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using FantasyGame.Core;
+using FantasyGame.Saving;
 
 namespace FantasyGame.Combat
 {
@@ -19,6 +20,12 @@ namespace FantasyGame.Combat
 
         [Tooltip("Kind of enemy, for quests (\"Kill 3 wolf\"). Several enemies can share one id.")]
         public string enemyId = "enemy";
+
+        [Header("Saving")]
+        [Tooltip("Once killed, it stays dead after saving and loading (and when you come back to the scene).")]
+        public bool staysDead = true;
+        [Tooltip("Leave empty: an id is made from the scene, name and start position.")]
+        public string saveId;
 
         [Header("Senses")]
         public float detectionRange = 12f;
@@ -98,9 +105,17 @@ namespace FantasyGame.Combat
         // Fall-over when there's no death animation
         bool tipOver;
         Quaternion tipFrom, tipTo;
+        string id;
 
         void Awake()
         {
+            id = SaveId.For(this, saveId);
+            if (staysDead && WorldState.IsRemoved(id)) // killed in this play-through already
+            {
+                gameObject.SetActive(false);
+                Destroy(gameObject);
+                return;
+            }
             cc = GetComponent<CharacterController>();
             health = GetComponent<Health>();
             anim = new AnimatorParams(GetComponentInChildren<Animator>());
@@ -311,6 +326,7 @@ namespace FantasyGame.Combat
         {
             Enter(State.Dead);
             GameEvents.RaiseEnemyKilled(enemyId);
+            if (staysDead) WorldState.MarkRemoved(id);
             planarVelocity = Vector3.zero;
             if (windupIndicator != null) windupIndicator.SetActive(false);
 

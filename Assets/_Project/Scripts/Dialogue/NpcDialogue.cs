@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using FantasyGame.Core;
 using FantasyGame.Interaction;
+using FantasyGame.Items;
 using FantasyGame.Player;
 using FantasyGame.Quests;
 
@@ -50,6 +51,13 @@ namespace FantasyGame.Dialogue
                             return rule.startNode;
                 return 0;
             }
+        }
+
+        void Awake()
+        {
+            foreach (var node in nodes) // so icons of items this NPC gives are known when a save is loaded
+                foreach (var choice in node.choices)
+                    ItemIcons.Register(choice.giveItemId, choice.giveItemIcon);
         }
 
         public bool CanInteract(GameObject interactor) => nodes.Count > 0 && !DialogueRunner.IsActive;

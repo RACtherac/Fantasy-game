@@ -80,6 +80,13 @@ namespace FantasyGame.Combat
             Current = Mathf.Min(maxHealth, Current + amount);
         }
 
+
+        /// <summary>Sets health directly (loading a save). Never kills: values at or below 0 are ignored.</summary>
+        public void SetCurrent(float value)
+        {
+            if (IsDead || value <= 0f) return;
+            Current = Mathf.Min(maxHealth, value);
+        }
         /// <summary>Brings a dead character back with full health.</summary>
         public void Revive()
         {

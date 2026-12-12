@@ -1,5 +1,6 @@
 using UnityEngine;
 using FantasyGame.Core;
+using FantasyGame.Saving;
 
 namespace FantasyGame.Quests
 {
@@ -17,6 +18,13 @@ namespace FantasyGame.Quests
         public bool once;
 
         bool triggered;
+        string flagId;
+
+        void Awake()
+        {
+            flagId = "area:" + SaveId.For(this, null) + ":" + areaId;
+            triggered = once && WorldState.HasFlag(flagId); // entered before this play-through
+        }
 
         void Reset()
         {
@@ -29,6 +37,7 @@ namespace FantasyGame.Quests
             if (triggered && once) return;
             if (!other.CompareTag("Player")) return;
             triggered = true;
+            if (once) WorldState.SetFlag(flagId);
             if (!string.IsNullOrEmpty(enterMessage)) GameEvents.Notify(enterMessage);
             GameEvents.RaiseAreaReached(areaId);
         }

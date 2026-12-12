@@ -16,6 +16,7 @@ Third-person fantasy game in Unity **6000.6.9f1**. This repo holds scripts only:
 | Dialogue | `Dialogue/NpcDialogue`, `Dialogue/DialogueRunner`, `UI/DialogueUI`, `UI/DialogueChoiceUI` | Conversation window with choice buttons and typed-out text. A choice can require an item, take it, or give one. |
 | Quests | `Quests/QuestLog`, `Quests/QuestArea`, `Quests/QuestSignal`, `UI/QuestLogUI`, `UI/QuestEntryUI`, `UI/QuestTrackerUI` | Quests with objectives (collect items, kill enemies, talk to someone, reach a place, use something), started and handed in through dialogue choices, with item rewards. Press **J** for the quest log; the tracked quest stays on screen. |
 | Menus and settings | `UI/MainMenuUI`, `UI/SettingsMenuUI`, `UI/PauseMenuUI`, `Settings/SettingsManager`, `Settings/AudioVolume`, `Core/SceneLoader`, `Core/GamePause`, `Editor/MenuSceneBuilder` | A MainMenu scene (Play, Settings, Quit), a Settings scene, and a pause menu with the same settings panel. Settings (volume, camera sensitivity, invert Y, camera shake, field of view, fullscreen, resolution, quality, V-Sync) are saved and kept across scenes by a DontDestroyOnLoad SettingsManager. |
+| Save and load | `Saving/SaveSystem`, `Saving/SaveData`, `Saving/WorldState`, `Saving/QuickSave`, `UI/SaveSlotsUI`, `UI/SaveSlotUI` | JSON save files with three slots plus a quick save. Saves the scene, player position and health, inventory, quest progress, and what changed in the world (pickups taken, enemies killed, levers used). Save/Load in the pause menu, Continue/Load in the main menu, F5/F9 for quick save/load. |
 | Other UI | `UI/HealthBarUI`, `UI/NotificationUI`, `Core/CursorController` | Player health bar, "+ Silver Key" pop-ups, cursor lock. |
 
 ## Controls
@@ -36,6 +37,7 @@ Third-person fantasy game in Unity **6000.6.9f1**. This repo holds scripts only:
 | Inventory | I | Select / View |
 | Quest log | J | LB / L1 |
 | Pause | Esc | Start / Options |
+| Quick save / quick load | F5 / F9 | |
 | Dialogue choice | 1-9, click, or W/S + Space | D-pad + A |
 | Skip typing / continue | Space or Enter | A / Cross |
 | Close window / leave talk | Esc | B / Circle |
@@ -79,6 +81,37 @@ The menus are plain placeholders: restyle or replace any of it. The scripts only
 | `MainMenuUI` | **Play / Settings / Quit Button**. Optional **Settings Panel** and **First Selected**. |
 | `SettingsMenuUI` | Any of: three volume sliders, Camera Sensitivity, Camera Shake and Field of View sliders (each with an optional value text), Invert Y / Fullscreen / V-Sync toggles, Resolution and Quality TMP dropdowns, Reset and Back buttons. Slider ranges and dropdown options are filled in by the script. **Panel** / **Show On Back** as above. |
 | `PauseMenuUI` | **Pause Panel**, **Resume / Settings / Main Menu / Quit Button**, and the **Settings Menu** (a `SettingsMenuUI` whose Panel is your settings panel and Show On Back is the pause panel). Keep both panels as children of the Canvas this sits on. |
+
+## Saving and loading
+
+Saves are JSON files, one per slot, in `Application.persistentDataPath/Saves` (on Windows: `%USERPROFILE%\AppData\LocalLow\<Company>\<Product>\Saves`). Open one in a text editor to see exactly what was saved.
+
+**What is saved:** the scene, the player's position, facing and health, the inventory, every started quest's progress and the tracked quest, and what changed in the world: pickups taken, enemies killed (they stay dead), one-time `QuestSignal`s and `QuestArea`s used. Loading opens the saved scene and puts it all back. Stamina starts full.
+
+**How to save and load:**
+
+- **Pause menu:** Save Game / Load Game open the slots panel. Saving onto a filled slot asks once ("Overwrite? Click again"); so does Delete.
+- **Main menu:** Continue loads the newest save; Load Game opens the slots panel; New Game starts fresh. Continue and Load are hidden until a save exists.
+- **F5 / F9:** quick save / quick load (`QuickSave` component; the PauseMenu prefab has one).
+- **From your own scripts:** `SaveSystem.Save("slot1")`, `SaveSystem.Load("slot1")`, `SaveSystem.Exists(...)`, `SaveSystem.Delete(...)`, `SaveSystem.NewGame()`.
+
+You can't save while dead or in a conversation (the reason pops up).
+
+**Already built the menu scenes?** Run **Fantasy Game > Build Menu Scenes** again to get the new Continue / Load / Save buttons and slot panels (it replaces the MainMenu and Settings scenes and the PauseMenu prefab).
+
+**Things to know:**
+
+- **No setup for saveable objects.** Pickups and enemies get an id from their scene, name and starting position. Two objects with the same name in exactly the same spot would share one; give one a **Save Id** by hand. Untick **Stays Dead** on an enemy that should come back after loading.
+- **Icons** can't go in a JSON file, so they're looked up by item id when loading. Items from pickups, dialogue gifts and quest rewards in the loaded scene are known automatically. For items from other scenes, add an `ItemIconLibrary` (to the player, say) and list their ids and icons.
+- **Your own data:** subscribe to `SaveSystem.Capturing` and call `data.SetCustom("key", value)`; read it back in `SaveSystem.Restored` with `data.GetCustom("key")`. Turn numbers into strings (or use `JsonUtility.ToJson` for whole objects).
+- Saved quests are matched by quest id. Renaming a quest's id makes old saves forget it; adding objectives to a quest is fine.
+- Settings (volume, sensitivity...) are not part of a save; they belong to the player's machine and are stored separately.
+
+| Script | Drag in |
+| --- | --- |
+| `SaveSlotsUI` | **Panel** (the slots panel) and **Show On Back** (the panel to return to). **Slots**: one row per slot, top to bottom (slot1, slot2...). Optional **Quick Save Slot** row (shown when loading), **Title Text** and **Back Button**. |
+| `SaveSlotUI` (on each slot row) | **Button**, and optionally **Title Text**, **Detail Text** (shows "Forest - 12 Dec 14:03 - 1h 02m played" or "Empty") and **Delete Button**. |
+| `MainMenuUI` / `PauseMenuUI` | New fields: **Continue Button**, **Load Button** and **Load Slots** (main menu); **Save Button**, **Load Button** and **Save Slots** (pause menu). |
 
 ## Hooking up the UI
 
@@ -158,16 +191,18 @@ Assets/_Project/Scripts/
   Core/          GameInput (all key bindings, in code), UIState (cursor + input while windows are open), GameEvents, CursorController,
                  AnimatorParams, GamePause, SceneLoader
   Settings/      SettingsManager (+ GameSettings), AudioVolume
+  Saving/        SaveSystem, SaveData, WorldState (+ SaveId), QuickSave
   CameraSystem/  ThirdPersonCamera
   Player/        PlayerController, PlayerCombat, PlayerRespawn, Stamina
   Combat/        Health (+ DamageInfo, Team), MeleeAttack (+ AttackData), EnemyAI, DamageFlash, LockOnTarget, LockOnTargeter
   Interaction/   IInteractable, Interactor, Pickup
-  Items/         Inventory
+  Items/         Inventory, ItemIcons, ItemIconLibrary
   Dialogue/      DialogueData, NpcDialogue, DialogueRunner
   Quests/        QuestData (+ QuestDefinition, QuestObjective, QuestProgress), QuestLog, QuestArea, QuestSignal
   UI/            InteractPromptUI, InventoryUI, InventorySlotUI, DialogueUI, DialogueChoiceUI,
                  LockOnMarkerUI, HealthBarUI, StaminaBarUI, NotificationUI,
-                 QuestLogUI, QuestEntryUI, QuestTrackerUI, QuestText, MainMenuUI, SettingsMenuUI, PauseMenuUI, UIUtil
+                 QuestLogUI, QuestEntryUI, QuestTrackerUI, QuestText, MainMenuUI, SettingsMenuUI, PauseMenuUI,
+                 SaveSlotsUI, SaveSlotUI, UIUtil
 Assets/_Project/Editor/
   MenuSceneBuilder (makes the MainMenu + Settings scenes and the PauseMenu prefab)
 Assets/_Project/Scenes/   MainMenu, Settings (made by MenuSceneBuilder)

@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using FantasyGame.Core;
+using FantasyGame.Saving;
 
 namespace FantasyGame.UI
 {
@@ -21,13 +22,20 @@ namespace FantasyGame.UI
         public string settingsScene = "Settings";
 
         [Header("Buttons")]
+        [Tooltip("Loads the most recent save. Hidden when there are no saves.")]
+        public Button continueButton;
+        [Tooltip("Starts a new game.")]
         public Button playButton;
+        [Tooltip("Opens the Load Slots panel.")]
+        public Button loadButton;
         public Button settingsButton;
         public Button quitButton;
 
         [Header("Optional")]
         [Tooltip("Open this settings panel in the menu instead of loading the Settings scene.")]
         public SettingsMenuUI settingsPanel;
+        [Tooltip("Save slots panel for the Load button (SaveSlotsUI). Without it, Load is hidden.")]
+        public SaveSlotsUI loadSlots;
         [Tooltip("Selected at start so a gamepad / arrow keys can navigate. Empty = the Play button.")]
         public Selectable firstSelected;
 
@@ -40,6 +48,17 @@ namespace FantasyGame.UI
             UIState.Push(uiKey);
 
             if (playButton != null) playButton.onClick.AddListener(Play);
+            if (continueButton != null)
+            {
+                continueButton.onClick.AddListener(Continue);
+                continueButton.gameObject.SetActive(SaveSystem.HasAnySave());
+            }
+            if (loadButton != null)
+            {
+                loadButton.onClick.AddListener(() => loadSlots.OpenLoad());
+                loadButton.gameObject.SetActive(loadSlots != null && SaveSystem.HasAnySave());
+            }
+            if (loadSlots != null) loadSlots.Closed += SelectFirst;
             if (settingsButton != null) settingsButton.onClick.AddListener(OpenSettings);
             if (quitButton != null)
             {
@@ -57,9 +76,21 @@ namespace FantasyGame.UI
         {
             UIState.Pop(uiKey);
             if (settingsPanel != null) settingsPanel.Closed -= SelectFirst;
+            if (loadSlots != null) loadSlots.Closed -= SelectFirst;
         }
 
-        public void Play() => SceneLoader.Load(gameScene);
+        /// <summary>New game: forgets world changes from any earlier play-through, then loads the game scene.</summary>
+        public void Play()
+        {
+            SaveSystem.NewGame();
+            SceneLoader.Load(gameScene);
+        }
+
+        public void Continue()
+        {
+            string slot = SaveSystem.MostRecentSlot();
+            if (slot != null) SaveSystem.Load(slot);
+        }
 
         public void OpenSettings()
         {
@@ -69,7 +100,8 @@ namespace FantasyGame.UI
 
         void SelectFirst()
         {
-            var first = firstSelected != null ? firstSelected : playButton;
+            Selectable first = firstSelected;
+            if (first == null) first = continueButton != null && continueButton.gameObject.activeSelf ? continueButton : playButton;
             if (first != null && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(first.gameObject);
         }
     }

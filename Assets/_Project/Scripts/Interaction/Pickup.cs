@@ -1,6 +1,7 @@
 using UnityEngine;
 using FantasyGame.Core;
 using FantasyGame.Items;
+using FantasyGame.Saving;
 
 namespace FantasyGame.Interaction
 {
@@ -18,12 +19,28 @@ namespace FantasyGame.Interaction
         public Sprite icon;
         [Min(1)] public int amount = 1;
 
+        [Header("Saving")]
+        [Tooltip("Leave empty: an id is made from the scene, name and position. Set one only if two pickups share a name and spot.")]
+        public string saveId;
+
         [Header("Look")]
         public float spinSpeed = 60f;
         public float bobHeight = 0.1f;
         public float bobSpeed = 2f;
 
         Vector3 startPosition;
+        string id;
+
+        void Awake()
+        {
+            ItemIcons.Register(itemId, icon);
+            id = SaveId.For(this, saveId);
+            if (WorldState.IsRemoved(id)) // already picked up (loaded save, or came back to this scene)
+            {
+                gameObject.SetActive(false);
+                Destroy(gameObject);
+            }
+        }
 
         public string Prompt => amount > 1 ? $"pick up {displayName} ({amount})" : $"pick up {displayName}";
 
@@ -34,6 +51,7 @@ namespace FantasyGame.Interaction
             var inventory = interactor.GetComponent<Inventory>();
             if (inventory == null) return;
 
+            WorldState.MarkRemoved(id);
             inventory.Add(itemId, displayName, description, amount, icon);
             GameEvents.Notify(amount > 1 ? $"+{amount} {displayName}" : $"+ {displayName}");
             Destroy(gameObject);

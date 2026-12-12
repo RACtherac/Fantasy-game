@@ -1,5 +1,6 @@
 using UnityEngine;
 using FantasyGame.Core;
+using FantasyGame.Saving;
 using FantasyGame.Interaction;
 
 namespace FantasyGame.Quests
@@ -25,6 +26,14 @@ namespace FantasyGame.Quests
 
         bool sent;
 
+        string flagId;
+
+        void Awake()
+        {
+            flagId = "signal:" + SaveId.For(this, null) + ":" + signalId; // from the start position, so moving levers keep their id
+            sent = once && WorldState.HasFlag(flagId); // used before this play-through
+        }
+
         public string Prompt => prompt;
 
         public bool CanInteract(GameObject interactor) => useWithInteract && !(sent && once);
@@ -35,6 +44,7 @@ namespace FantasyGame.Quests
         {
             if (sent && once) return;
             sent = true;
+            if (once) WorldState.SetFlag(flagId);
             if (!string.IsNullOrEmpty(useMessage)) GameEvents.Notify(useMessage);
             GameEvents.RaiseSignal(signalId);
         }

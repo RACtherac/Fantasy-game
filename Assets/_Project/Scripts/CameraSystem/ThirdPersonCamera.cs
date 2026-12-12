@@ -152,6 +152,13 @@ namespace FantasyGame.CameraSystem
             transform.SetPositionAndRotation(followPosition + back * currentDistance + shake, rotation);
         }
 
+        /// <summary>Points the camera in a direction at once (e.g. behind the player after loading a save).</summary>
+        public void SnapTo(float newYaw, float newPitch)
+        {
+            yaw = Mathf.Repeat(newYaw, 360f);
+            pitch = Mathf.Clamp(newPitch, minPitch, maxPitch);
+        }
+
         /// <summary>Shakes the camera. Strength ~0.1 (light hit) to 1 (huge impact); a stronger shake replaces a weaker one.</summary>
         public void Shake(float strength, float duration)
         {

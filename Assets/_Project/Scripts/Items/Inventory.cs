@@ -38,6 +38,8 @@ namespace FantasyGame.Items
         public void Add(string id, string displayName, string description, int amount = 1, Sprite icon = null)
         {
             if (string.IsNullOrEmpty(id) || amount <= 0) return;
+            ItemIcons.Register(id, icon);
+            if (icon == null) icon = ItemIcons.Get(id);
 
             var stack = Find(id);
             if (stack == null)
@@ -71,6 +73,22 @@ namespace FantasyGame.Items
             return true;
         }
 
+
+        /// <summary>
+        /// Replaces everything carried (used when loading a save). Icons come from <see cref="ItemIcons"/>.
+        /// Raises Changed but not ItemCollected, so nothing counts as newly picked up.
+        /// </summary>
+        public void SetAll(IEnumerable<ItemStack> stacks)
+        {
+            items.Clear();
+            foreach (var stack in stacks)
+            {
+                if (stack == null || string.IsNullOrEmpty(stack.id) || stack.count <= 0) continue;
+                if (stack.icon == null) stack.icon = ItemIcons.Get(stack.id);
+                items.Add(stack);
+            }
+            Changed?.Invoke();
+        }
         ItemStack Find(string id)
         {
             if (string.IsNullOrEmpty(id)) return null;

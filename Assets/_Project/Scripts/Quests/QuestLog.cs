@@ -56,6 +56,10 @@ namespace FantasyGame.Quests
             Instance = this;
             if (inventory == null) inventory = GetComponent<Inventory>();
 
+            foreach (var quest in quests) // so reward icons are known when a save is loaded
+                foreach (var reward in quest.rewards)
+                    ItemIcons.Register(reward.itemId, reward.icon);
+
             var seen = new HashSet<string>();
             foreach (var quest in quests)
                 if (!seen.Add(quest.id))
@@ -182,6 +186,46 @@ namespace FantasyGame.Quests
             if (anyChanged) Changed?.Invoke();
         }
 
+
+        // ---------- Saving ----------
+
+        /// <summary>A copy of the quest progress for a save file: (id, state, counts) per started quest.</summary>
+        public IEnumerable<(string id, QuestState state, int[] counts)> CaptureState()
+        {
+            foreach (var progress in started)
+                yield return (progress.Definition.id, progress.State, (int[])progress.Counts.Clone());
+        }
+
+        /// <summary>
+        /// Replaces all quest progress with saved progress (loading a save). No pop-ups and no rewards are given.
+        /// Quests that no longer exist in the list are skipped; objectives added since the save start at 0.
+        /// </summary>
+        public void RestoreState(IEnumerable<(string id, QuestState state, int[] counts)> saved, string trackedId)
+        {
+            started.Clear();
+            byId.Clear();
+            Tracked = null;
+
+            foreach (var (id, state, counts) in saved)
+            {
+                var definition = FindDefinition(id);
+                if (definition == null || byId.ContainsKey(id) || state == QuestState.NotStarted)
+                {
+                    if (definition == null) Debug.LogWarning($"[QuestLog] Saved quest \"{id}\" isn't in the Quests list any more; skipped.", this);
+                    continue;
+                }
+                var progress = new QuestProgress(definition) { State = state };
+                if (counts != null)
+                    for (int i = 0; i < progress.Counts.Length && i < counts.Length; i++)
+                        progress.Counts[i] = counts[i];
+                started.Add(progress);
+                byId[id] = progress;
+            }
+
+            Tracked = GetProgress(trackedId);
+            if (Tracked == null || Tracked.State == QuestState.Completed) Tracked = FirstActive();
+            Changed?.Invoke();
+        }
         // ---------- Event handlers ----------
 
         void OnEnemyKilled(string enemyId) => Advance(ObjectiveType.Kill, enemyId);

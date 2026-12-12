@@ -9,6 +9,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using FantasyGame.Saving;
 using FantasyGame.Settings;
 using FantasyGame.UI;
 
@@ -156,7 +157,7 @@ namespace FantasyGame.EditorTools
             var buttons = NewUI("Menu Buttons", canvas.transform);
             var buttonsRect = (RectTransform)buttons.transform;
             buttonsRect.anchorMin = buttonsRect.anchorMax = new Vector2(0.5f, 0.45f);
-            buttonsRect.sizeDelta = new Vector2(420f, 320f);
+            buttonsRect.sizeDelta = new Vector2(420f, 440f);
             var layout = buttons.AddComponent<VerticalLayoutGroup>();
             layout.spacing = 20f;
             layout.childAlignment = TextAnchor.MiddleCenter;
@@ -165,11 +166,17 @@ namespace FantasyGame.EditorTools
             layout.childForceExpandHeight = false;
 
             var menu = canvas.gameObject.AddComponent<MainMenuUI>();
-            menu.playButton = CreateButton(buttons.transform, "Play");
+            menu.continueButton = CreateButton(buttons.transform, "Continue");
+            menu.playButton = CreateButton(buttons.transform, "New Game");
+            menu.loadButton = CreateButton(buttons.transform, "Load Game");
             menu.settingsButton = CreateButton(buttons.transform, "Settings");
             menu.quitButton = CreateButton(buttons.transform, "Quit");
             menu.gameScene = GuessGameScene();
             menu.settingsScene = "Settings";
+
+            var loadSlots = canvas.gameObject.AddComponent<SaveSlotsUI>();
+            BuildSaveSlotsPanel(canvas.transform, loadSlots, buttons, Color.clear);
+            menu.loadSlots = loadSlots;
 
             EditorSceneManager.SaveScene(scene, MainMenuPath);
         }
@@ -205,7 +212,7 @@ namespace FantasyGame.EditorTools
             var box = AddImage(NewUI("Pause Box", pausePanel.transform), Box);
             var boxRect = box.rectTransform;
             boxRect.anchorMin = boxRect.anchorMax = new Vector2(0.5f, 0.5f);
-            boxRect.sizeDelta = new Vector2(520f, 560f);
+            boxRect.sizeDelta = new Vector2(520f, 720f);
             var layout = box.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(50, 50, 40, 40);
             layout.spacing = 18f;
@@ -218,6 +225,8 @@ namespace FantasyGame.EditorTools
             title.color = Heading;
             Prefer(title.gameObject, -1f, 90f);
             pause.resumeButton = CreateButton(box.transform, "Resume");
+            pause.saveButton = CreateButton(box.transform, "Save Game");
+            pause.loadButton = CreateButton(box.transform, "Load Game");
             pause.settingsButton = CreateButton(box.transform, "Settings");
             pause.mainMenuButton = CreateButton(box.transform, "Main Menu");
             pause.quitButton = CreateButton(box.transform, "Quit");
@@ -230,6 +239,11 @@ namespace FantasyGame.EditorTools
             settings.panel = settingsPanel;
             settings.showOnBack = pausePanel;
             pause.settingsMenu = settings;
+
+            var saveSlots = root.AddComponent<SaveSlotsUI>();
+            BuildSaveSlotsPanel(root.transform, saveSlots, pausePanel, Dim);
+            pause.saveSlots = saveSlots;
+            root.AddComponent<QuickSave>(); // F5 / F9
 
             pausePanel.SetActive(false);
             settingsPanel.SetActive(false);
@@ -288,6 +302,81 @@ namespace FantasyGame.EditorTools
             ui.firstSelected = ui.masterVolume;
         }
 
+
+        /// <summary>The save / load panel: title, three slots, a quick-save slot (load only) and Back.</summary>
+        static void BuildSaveSlotsPanel(Transform parent, SaveSlotsUI ui, GameObject showOnBack, Color backdrop)
+        {
+            var panel = Stretch(AddImage(NewUI("Save Slots Panel", parent), backdrop).gameObject);
+            var box = AddImage(NewUI("Save Slots Box", panel.transform), Box);
+            var rect = box.rectTransform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(1000f, 760f);
+            var layout = box.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(50, 50, 30, 30);
+            layout.spacing = 14f;
+            layout.childAlignment = TextAnchor.UpperCenter;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+
+            var title = AddText(box.transform, "Title", "Save Game", 60, TextAlignmentOptions.Center);
+            title.color = Heading;
+            Prefer(title.gameObject, -1f, 80f);
+            ui.titleText = title;
+
+            for (int i = 0; i < 3; i++) ui.slots.Add(SlotRow(box.transform, $"Slot {i + 1}"));
+            ui.quickSaveSlot = SlotRow(box.transform, "Quick Save");
+
+            var buttons = NewUI("Buttons", box.transform);
+            Prefer(buttons, -1f, 84f);
+            var row = buttons.AddComponent<HorizontalLayoutGroup>();
+            row.padding = new RectOffset(0, 0, 20, 0);
+            row.childAlignment = TextAnchor.MiddleCenter;
+            row.childControlWidth = row.childControlHeight = true;
+            row.childForceExpandWidth = row.childForceExpandHeight = false;
+            ui.backButton = CreateButton(buttons.transform, "Back", 320f);
+
+            ui.panel = panel;
+            ui.showOnBack = showOnBack;
+            panel.SetActive(false);
+        }
+
+        static SaveSlotUI SlotRow(Transform parent, string label)
+        {
+            var row = NewUI(label + " Row", parent);
+            Prefer(row, -1f, 90f);
+            var layout = row.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = 16f;
+            layout.childAlignment = TextAnchor.MiddleLeft;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+
+            var slot = row.AddComponent<SaveSlotUI>();
+            slot.button = CreateButton(row.transform, label, 700f);
+            Prefer(slot.button.gameObject, 700f, 90f);
+
+            var titleText = slot.button.GetComponentInChildren<TMP_Text>(true);
+            titleText.alignment = TextAlignmentOptions.TopLeft;
+            Inset(titleText.rectTransform, 20f, 10f);
+            slot.titleText = titleText;
+
+            var detail = AddText(slot.button.transform, "Detail", "Empty", 24, TextAlignmentOptions.BottomLeft);
+            detail.color = new Color(0.3f, 0.3f, 0.34f, 1f);
+            Inset(detail.rectTransform, 20f, 10f);
+            slot.detailText = detail;
+
+            slot.deleteButton = CreateButton(row.transform, "Delete", 180f);
+            Prefer(slot.deleteButton.gameObject, 180f, 90f);
+            return slot;
+        }
+
+        static void Inset(RectTransform rect, float x, float y)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(x, y);
+            rect.offsetMax = new Vector2(-x, -y);
+        }
         // ---------- Rows ----------
 
         static void Section(Transform parent, string label)

@@ -80,5 +80,18 @@ namespace FantasyGame.UI
             }
             return 0;
         }
+
+        /// <summary>
+        /// Makes sure the scene has an EventSystem (needed for clicking buttons and gamepad navigation),
+        /// creating one with the Input System's UI module if it is missing.
+        /// </summary>
+        public static void EnsureEventSystem()
+        {
+            if (Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() != null) return;
+            var go = new GameObject("EventSystem",
+                typeof(UnityEngine.EventSystems.EventSystem),
+                typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
+            Debug.Log("[UI] No EventSystem in the scene; created one.", go);
+        }
     }
 }

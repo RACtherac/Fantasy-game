@@ -32,6 +32,7 @@ namespace FantasyGame.Core
         public static InputAction QuestLog { get; private set; }
         public static InputAction Submit { get; private set; }
         public static InputAction Cancel { get; private set; }
+        public static InputAction Pause { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Initialize()
@@ -63,9 +64,10 @@ namespace FantasyGame.Core
 
             ui = new InputActionMap("UI");
             Inventory = AddButton(ui, "Inventory", "<Keyboard>/i", "<Gamepad>/select");
-            QuestLog  = AddButton(ui, "QuestLog",  "<Keyboard>/j", "<Gamepad>/start");
+            QuestLog  = AddButton(ui, "QuestLog",  "<Keyboard>/j", "<Gamepad>/leftShoulder");
             Submit    = AddButton(ui, "Submit",    "<Keyboard>/space", "<Keyboard>/enter", "<Keyboard>/numpadEnter", "<Gamepad>/buttonSouth");
             Cancel    = AddButton(ui, "Cancel",    "<Keyboard>/escape", "<Gamepad>/buttonEast");
+            Pause     = AddButton(ui, "Pause",     "<Keyboard>/escape", "<Gamepad>/start");
 
             gameplay.Enable();
             ui.Enable();

@@ -1,6 +1,7 @@
 using UnityEngine;
 using FantasyGame.Combat;
 using FantasyGame.Core;
+using FantasyGame.Settings;
 
 namespace FantasyGame.CameraSystem
 {
@@ -62,6 +63,10 @@ namespace FantasyGame.CameraSystem
         public Vector3 PlanarForward => Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
         public Vector3 PlanarRight => Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
 
+        Camera cam;
+
+        void Awake() => cam = GetComponent<Camera>();
+
         void Start()
         {
             if (target == null)
@@ -83,8 +88,10 @@ namespace FantasyGame.CameraSystem
             float dt = Time.unscaledDeltaTime;
 
             // Values read as zero while gameplay input is off (inventory, dialogue).
-            Vector2 mouse = GameInput.LookMouse.ReadValue<Vector2>() * mouseSensitivity;
-            Vector2 stick = GameInput.LookStick.ReadValue<Vector2>() * (stickSensitivity * dt);
+            var settings = SettingsManager.Current; // player settings: sensitivity, invert Y, shake, field of view
+            Vector2 mouse = GameInput.LookMouse.ReadValue<Vector2>() * (mouseSensitivity * settings.lookSensitivity);
+            Vector2 stick = GameInput.LookStick.ReadValue<Vector2>() * (stickSensitivity * settings.lookSensitivity * dt);
+            if (cam != null && !Mathf.Approximately(cam.fieldOfView, settings.fieldOfView)) cam.fieldOfView = settings.fieldOfView;
 
             var lockTarget = lockOn != null ? lockOn.Current : null;
             if (lockTarget != null)
@@ -104,7 +111,7 @@ namespace FantasyGame.CameraSystem
             {
                 Vector2 look = mouse + stick;
                 yaw += look.x;
-                pitch += invertY ? look.y : -look.y;
+                pitch += invertY != settings.invertY ? look.y : -look.y;
                 pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
             }
             yaw = Mathf.Repeat(yaw, 360f);
@@ -137,7 +144,7 @@ namespace FantasyGame.CameraSystem
             {
                 shakeTime -= dt;
                 float fade = shakeDuration > 0f ? Mathf.Clamp01(shakeTime / shakeDuration) : 0f;
-                float s = shakeStrength * fade * shakeMultiplier * 0.4f; // metres of sway at strength 1 = 0.4
+                float s = shakeStrength * fade * shakeMultiplier * SettingsManager.Current.cameraShake * 0.4f; // metres of sway at strength 1 = 0.4
                 float n = Time.unscaledTime * 40f;
                 shake = rotation * new Vector3((Mathf.PerlinNoise(n, 0f) - 0.5f) * 2f * s, (Mathf.PerlinNoise(0f, n) - 0.5f) * 2f * s, 0f);
             }

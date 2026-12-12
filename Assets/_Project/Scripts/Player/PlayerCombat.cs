@@ -252,7 +252,7 @@ namespace FantasyGame.Player
             float previous = Time.timeScale;
             Time.timeScale = 0.05f;
             yield return new WaitForSecondsRealtime(hitStop);
-            Time.timeScale = previous;
+            if (!GamePause.IsPaused) Time.timeScale = previous; // paused during the freeze: leave time stopped
             hitStopRoutine = null;
         }
 

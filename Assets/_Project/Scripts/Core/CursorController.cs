@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 namespace FantasyGame.Core
 {
     /// <summary>
-    /// Locks the mouse cursor during play. With no window open, Esc frees it (handy in the editor);
+    /// Locks the mouse cursor during play. With no window or pause menu, Esc frees it (handy in the editor);
     /// clicking the game locks it again. Windows (inventory, dialogue) free it on their own.
     /// Put it on any object in the scene.
     /// </summary>
@@ -17,7 +17,7 @@ namespace FantasyGame.Core
         {
             if (UIState.IsBlocking) return;
 
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            if (!GamePause.HasPauseMenu && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) // with a pause menu, Esc pauses instead
             {
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;

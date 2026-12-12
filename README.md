@@ -15,6 +15,7 @@ Third-person fantasy game in Unity **6000.6.9f1**. This repo holds scripts only:
 | Inventory | `Items/Inventory`, `UI/InventoryUI`, `UI/InventorySlotUI` | Picked-up items stack by id. Press **I** to open your inventory window; click a slot to see its name, description and icon. |
 | Dialogue | `Dialogue/NpcDialogue`, `Dialogue/DialogueRunner`, `UI/DialogueUI`, `UI/DialogueChoiceUI` | Conversation window with choice buttons and typed-out text. A choice can require an item, take it, or give one. |
 | Quests | `Quests/QuestLog`, `Quests/QuestArea`, `Quests/QuestSignal`, `UI/QuestLogUI`, `UI/QuestEntryUI`, `UI/QuestTrackerUI` | Quests with objectives (collect items, kill enemies, talk to someone, reach a place, use something), started and handed in through dialogue choices, with item rewards. Press **J** for the quest log; the tracked quest stays on screen. |
+| Menus and settings | `UI/MainMenuUI`, `UI/SettingsMenuUI`, `UI/PauseMenuUI`, `Settings/SettingsManager`, `Settings/AudioVolume`, `Core/SceneLoader`, `Core/GamePause`, `Editor/MenuSceneBuilder` | A MainMenu scene (Play, Settings, Quit), a Settings scene, and a pause menu with the same settings panel. Settings (volume, camera sensitivity, invert Y, camera shake, field of view, fullscreen, resolution, quality, V-Sync) are saved and kept across scenes by a DontDestroyOnLoad SettingsManager. |
 | Other UI | `UI/HealthBarUI`, `UI/NotificationUI`, `Core/CursorController` | Player health bar, "+ Silver Key" pop-ups, cursor lock. |
 
 ## Controls
@@ -33,7 +34,8 @@ Third-person fantasy game in Unity **6000.6.9f1**. This repo holds scripts only:
 | Lock on / release | Tab or middle mouse | Right stick press |
 | Switch target (while locked) | Flick mouse left/right | Flick right stick |
 | Inventory | I | Select / View |
-| Quest log | J | Start / Menu |
+| Quest log | J | LB / L1 |
+| Pause | Esc | Start / Options |
 | Dialogue choice | 1-9, click, or W/S + Space | D-pad + A |
 | Skip typing / continue | Space or Enter | A / Cross |
 | Close window / leave talk | Esc | B / Circle |
@@ -52,6 +54,31 @@ Third-person fantasy game in Unity **6000.6.9f1**. This repo holds scripts only:
 7. **Pickups:** any object with a collider plus `Pickup`. Set **Item Id** (for example `silver_key`), **Display Name**, **Description** and optionally an **Icon** sprite. Pickups with the same id stack.
 8. **People:** any object with a collider plus `NpcDialogue`. It starts with a two-line sample conversation you can edit in the Inspector.
 9. **Quest places and things (optional):** for "go to the tower", add a Box Collider with **Is Trigger** ticked and `QuestArea` (set **Area Id**). For "pull the lever", add a collider and `QuestSignal` (set **Signal Id**, tick **Use With Interact**, Prompt `pull the lever`). Give enemies an **Enemy Id** on `EnemyAI` (for example `wolf`) for kill quests.
+
+## Menus, settings and pause
+
+**The scenes are made inside Unity.** Unity can't be run on the machine these scripts were written on, so the scene files are built by an editor script the first time you open the project:
+
+- `Assets/_Project/Scenes/MainMenu.unity`: Play, Settings, Quit.
+- `Assets/_Project/Scenes/Settings.unity`: the settings screen. Back returns to the scene you came from.
+- `Assets/_Project/Prefabs/PauseMenu.prefab`: drag it into your game scene. Esc (Start on a gamepad) pauses; its Settings button opens the same settings panel.
+
+Both scenes are added to the Scene List (File > Build Profiles), with MainMenu first. If TextMeshPro's essentials aren't imported yet, the import window opens first; click **Import TMP Essentials** and the scenes are built after that. If you had an unsaved scene open, save it and use **Fantasy Game > Build Menu Scenes**. That menu item also rebuilds the three files at any time (it overwrites them). Commit the scenes and prefab to git once they exist.
+
+The menus are plain placeholders: restyle or replace any of it. The scripts only use what is dragged into their fields.
+
+- **Play** loads the scene named in `MainMenuUI` > **Game Scene** (default `Game`). Save your game scene as `Game`, or type its name there, and add it to the Scene List.
+- **Settings in a scene and in a panel use the same script.** `SettingsMenuUI` with **Panel** empty is a whole settings scene (Back loads the previous scene). With **Panel** set, it shows/hides that panel and **Show On Back** (the pause or menu panel) comes back when you leave. To have settings open inside the main menu instead of loading the Settings scene, drag a `SettingsMenuUI` into `MainMenuUI` > **Settings Panel**.
+- **Settings survive scene changes.** `SettingsManager` is DontDestroyOnLoad. One is in the MainMenu scene; if you start Play mode in another scene, one is created automatically. Settings are saved to PlayerPrefs when a settings screen closes and when the game quits.
+- **Volume:** Master always works. For Music and Effects either add `AudioVolume` to each AudioSource (pick Music or Sound Effects), or set an Audio Mixer on the SettingsManager in MainMenu with exposed parameters `MasterVolume`, `MusicVolume`, `SFXVolume`.
+- **Camera:** sensitivity, invert Y, shake and field of view are read by `ThirdPersonCamera` automatically.
+- **While paused** time stops, audio pauses, and the inventory, quest log and gameplay keys are off. Esc / B leaves the settings panel first, then unpauses.
+
+| Script | Drag in |
+| --- | --- |
+| `MainMenuUI` | **Play / Settings / Quit Button**. Optional **Settings Panel** and **First Selected**. |
+| `SettingsMenuUI` | Any of: three volume sliders, Camera Sensitivity, Camera Shake and Field of View sliders (each with an optional value text), Invert Y / Fullscreen / V-Sync toggles, Resolution and Quality TMP dropdowns, Reset and Back buttons. Slider ranges and dropdown options are filled in by the script. **Panel** / **Show On Back** as above. |
+| `PauseMenuUI` | **Pause Panel**, **Resume / Settings / Main Menu / Quit Button**, and the **Settings Menu** (a `SettingsMenuUI` whose Panel is your settings panel and Show On Back is the pause panel). Keep both panels as children of the Canvas this sits on. |
 
 ## Hooking up the UI
 
@@ -128,7 +155,9 @@ Start Rules: `herbs` **Active** → node 2, `herbs` **Ready To Turn In** → nod
 
 ```
 Assets/_Project/Scripts/
-  Core/          GameInput (all key bindings, in code), UIState (cursor + input while windows are open), GameEvents, CursorController, AnimatorParams
+  Core/          GameInput (all key bindings, in code), UIState (cursor + input while windows are open), GameEvents, CursorController,
+                 AnimatorParams, GamePause, SceneLoader
+  Settings/      SettingsManager (+ GameSettings), AudioVolume
   CameraSystem/  ThirdPersonCamera
   Player/        PlayerController, PlayerCombat, PlayerRespawn, Stamina
   Combat/        Health (+ DamageInfo, Team), MeleeAttack (+ AttackData), EnemyAI, DamageFlash, LockOnTarget, LockOnTargeter
@@ -138,7 +167,11 @@ Assets/_Project/Scripts/
   Quests/        QuestData (+ QuestDefinition, QuestObjective, QuestProgress), QuestLog, QuestArea, QuestSignal
   UI/            InteractPromptUI, InventoryUI, InventorySlotUI, DialogueUI, DialogueChoiceUI,
                  LockOnMarkerUI, HealthBarUI, StaminaBarUI, NotificationUI,
-                 QuestLogUI, QuestEntryUI, QuestTrackerUI, QuestText, UIUtil
+                 QuestLogUI, QuestEntryUI, QuestTrackerUI, QuestText, MainMenuUI, SettingsMenuUI, PauseMenuUI, UIUtil
+Assets/_Project/Editor/
+  MenuSceneBuilder (makes the MainMenu + Settings scenes and the PauseMenu prefab)
+Assets/_Project/Scenes/   MainMenu, Settings (made by MenuSceneBuilder)
+Assets/_Project/Prefabs/  PauseMenu (made by MenuSceneBuilder)
 ```
 
 Key bindings live in `Core/GameInput.cs`. Any object can be made interactable by implementing `IInteractable`; its `Prompt` is the lower-case action ("open the gate") that follows "Press E to".

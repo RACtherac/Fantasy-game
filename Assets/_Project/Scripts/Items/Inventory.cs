@@ -1,0 +1,79 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using FantasyGame.Core;
+
+namespace FantasyGame.Items
+{
+    /// <summary>One kind of item and how many the player carries. Items are identified by <see cref="id"/>.</summary>
+    [Serializable]
+    public class ItemStack
+    {
+        public string id;
+        public string displayName;
+        [TextArea(1, 3)] public string description;
+        public int count;
+    }
+
+    /// <summary>
+    /// Goes on the player. Holds what has been picked up. Press I to view it (drawn by InventoryWindow).
+    /// Items need no asset: each is just an id, a name and a description, set on the Pickup.
+    /// </summary>
+    public class Inventory : MonoBehaviour
+    {
+        public List<ItemStack> items = new List<ItemStack>();
+
+        public event Action Changed;
+
+        public int Count(string id)
+        {
+            var stack = Find(id);
+            return stack != null ? stack.count : 0;
+        }
+
+        public bool Has(string id, int amount = 1) => Count(id) >= Mathf.Max(1, amount);
+
+        public void Add(string id, string displayName, string description, int amount = 1)
+        {
+            if (string.IsNullOrEmpty(id) || amount <= 0) return;
+
+            var stack = Find(id);
+            if (stack == null)
+            {
+                items.Add(new ItemStack
+                {
+                    id = id,
+                    displayName = string.IsNullOrEmpty(displayName) ? id : displayName,
+                    description = description,
+                    count = amount,
+                });
+            }
+            else
+            {
+                stack.count += amount;
+            }
+
+            GameEvents.RaiseItemCollected(id, amount);
+            Changed?.Invoke();
+        }
+
+        public bool Remove(string id, int amount = 1)
+        {
+            var stack = Find(id);
+            if (stack == null || amount <= 0 || stack.count < amount) return false;
+            stack.count -= amount;
+            if (stack.count <= 0) items.Remove(stack);
+            Changed?.Invoke();
+            return true;
+        }
+
+        ItemStack Find(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            foreach (var stack in items)
+                if (stack.id == id)
+                    return stack;
+            return null;
+        }
+    }
+}

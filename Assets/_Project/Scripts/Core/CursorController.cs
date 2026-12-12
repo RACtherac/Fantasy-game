@@ -17,7 +17,7 @@ namespace FantasyGame.Core
         {
             if (UIState.IsBlocking) return;
 
-            if (GameInput.Cancel.WasPressedThisFrame())
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;

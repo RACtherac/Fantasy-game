@@ -23,6 +23,9 @@ namespace FantasyGame.Core
         public static InputAction Sprint { get; private set; }
         public static InputAction LockOn { get; private set; }
         public static InputAction Interact { get; private set; }
+        public static InputAction LightAttack { get; private set; }
+        public static InputAction HeavyAttack { get; private set; }
+        public static InputAction Dodge { get; private set; }
 
         // --- Always available ---
         public static InputAction Inventory { get; private set; }
@@ -53,6 +56,9 @@ namespace FantasyGame.Core
             Sprint   = AddButton(gameplay, "Sprint",   "<Keyboard>/leftShift", "<Gamepad>/leftStickPress");
             LockOn   = AddButton(gameplay, "LockOn",   "<Mouse>/middleButton", "<Keyboard>/tab", "<Gamepad>/rightStickPress");
             Interact = AddButton(gameplay, "Interact", "<Keyboard>/e",         "<Gamepad>/buttonWest");
+            LightAttack = AddButton(gameplay, "LightAttack", "<Mouse>/leftButton",  "<Gamepad>/rightShoulder");
+            HeavyAttack = AddButton(gameplay, "HeavyAttack", "<Mouse>/rightButton", "<Gamepad>/rightTrigger");
+            Dodge       = AddButton(gameplay, "Dodge",       "<Keyboard>/leftAlt",  "<Keyboard>/c", "<Gamepad>/buttonEast");
 
             ui = new InputActionMap("UI");
             Inventory = AddButton(ui, "Inventory", "<Keyboard>/i", "<Gamepad>/select");

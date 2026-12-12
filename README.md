@@ -7,8 +7,9 @@ Third-person fantasy game in Unity **6000.6.9f1**. This repo holds scripts only:
 | System | Scripts | What it does |
 | --- | --- | --- |
 | Camera | `CameraSystem/ThirdPersonCamera` | Orbits freely around the player with mouse or right stick. Scroll zooms. Walls push the camera in. While locked on, it swings round to keep the target in view. |
-| Movement | `Player/PlayerController` | Camera-relative run, sprint, jump and gravity. Faces where you walk; strafes around the target while locked on. |
+| Movement | `Player/PlayerController` | Camera-relative run, sprint, jump, gravity and a dodge roll that can't be hit during its first part. Faces where you walk; strafes around the target while locked on. |
 | Lock-on | `Combat/LockOnTargeter`, `Combat/LockOnTarget`, `Combat/Health`, `UI/LockOnMarkerUI` | Locks on to the enemy nearest the screen centre. Flick the mouse or stick left/right to switch target. Drops the lock when the target dies, gets too far away or stays out of sight. The marker follows the target. |
+| Combat | `Player/PlayerCombat`, `Combat/MeleeAttack`, `Combat/Health`, `Combat/EnemyAI`, `Combat/DamageFlash`, `Player/PlayerRespawn` | Three-hit light combo and a slow heavy attack that turn toward the locked or nearest enemy. Hits push and stagger; a short freeze-frame and camera shake sell the impact. Enemies wander, chase, wind up (with an optional warning glow) and swing back, get interrupted by your hits, give up if pulled too far from home, and fall over when killed (optionally dropping loot). Dead players come back at a respawn point. |
 | Interaction | `Interaction/Interactor`, `Interaction/Pickup`, `UI/InteractPromptUI` | When the player is close to something, "Press E to pick up Silver Key" / "Press E to talk to Edda" appears. It disappears when they walk away. |
 | Inventory | `Items/Inventory`, `UI/InventoryUI`, `UI/InventorySlotUI` | Picked-up items stack by id. Press **I** to open your inventory window; click a slot to see its name, description and icon. |
 | Dialogue | `Dialogue/NpcDialogue`, `Dialogue/DialogueRunner`, `UI/DialogueUI`, `UI/DialogueChoiceUI` | Conversation window with choice buttons and typed-out text. A choice can require an item, take it, or give one. |
@@ -24,6 +25,9 @@ Third-person fantasy game in Unity **6000.6.9f1**. This repo holds scripts only:
 | Sprint | Left Shift | Left stick press |
 | Jump | Space | A / Cross |
 | Interact / talk / pick up | E | X / Square |
+| Light attack (combo) | Left mouse | RB / R1 |
+| Heavy attack | Right mouse | RT / R2 |
+| Dodge | Left Alt or C | B / Circle |
 | Lock on / release | Tab or middle mouse | Right stick press |
 | Switch target (while locked) | Flick mouse left/right | Flick right stick |
 | Inventory | I | Select / View |
@@ -37,10 +41,11 @@ Third-person fantasy game in Unity **6000.6.9f1**. This repo holds scripts only:
 2. Create a new scene. Add a **Plane** for the ground.
 3. **Player:** create a **Capsule**, set its tag to `Player`, and remove its Capsule Collider. Then add:
    - `Character Controller` (Center Y = 1, Height = 2), with the capsule raised so its feet sit on the ground
-   - `PlayerController`, `LockOnTargeter`, `Interactor`, `Inventory`, `Health`
+   - `PlayerController`, `PlayerCombat`, `PlayerRespawn`, `LockOnTargeter`, `Interactor`, `Inventory`, `Health`
+   - optional `DamageFlash` so the player blinks red when hit
 4. **Camera:** add `ThirdPersonCamera` to the **Main Camera**. It finds the player by the `Player` tag.
 5. **Cursor:** add `CursorController` to any object.
-6. **Enemies:** any object with a collider plus `LockOnTarget` and `Health`. Set **Display Name** on `LockOnTarget`.
+6. **Enemies:** create a **Capsule**, remove its Capsule Collider and add `EnemyAI` (it adds Character Controller, Health and LockOnTarget). Set the Character Controller Center Y = 1, set **Display Name** on LockOnTarget, and add `DamageFlash` for a red blink on hits. Tune attacks, ranges, speeds and loot on `EnemyAI`; select the enemy to see its detection (yellow), attack (red) and leash (blue) ranges. For a training dummy that never fights back, use just `Health` + `LockOnTarget` + a collider.
 7. **Pickups:** any object with a collider plus `Pickup`. Set **Item Id** (for example `silver_key`), **Display Name**, **Description** and optionally an **Icon** sprite. Pickups with the same id stack.
 8. **People:** any object with a collider plus `NpcDialogue`. It starts with a two-line sample conversation you can edit in the Inspector.
 
@@ -81,10 +86,10 @@ Example: an NPC who wants a key.
 
 ```
 Assets/_Project/Scripts/
-  Core/          GameInput (all key bindings, in code), UIState (cursor + input while windows are open), GameEvents, CursorController
+  Core/          GameInput (all key bindings, in code), UIState (cursor + input while windows are open), GameEvents, CursorController, AnimatorParams
   CameraSystem/  ThirdPersonCamera
-  Player/        PlayerController
-  Combat/        Health, LockOnTarget, LockOnTargeter
+  Player/        PlayerController, PlayerCombat, PlayerRespawn
+  Combat/        Health (+ DamageInfo, Team), MeleeAttack (+ AttackData), EnemyAI, DamageFlash, LockOnTarget, LockOnTargeter
   Interaction/   IInteractable, Interactor, Pickup
   Items/         Inventory
   Dialogue/      DialogueData, NpcDialogue, DialogueRunner
@@ -93,3 +98,20 @@ Assets/_Project/Scripts/
 ```
 
 Key bindings live in `Core/GameInput.cs`. Any object can be made interactable by implementing `IInteractable`; its `Prompt` is the lower-case action ("open the gate") that follows "Press E to".
+
+## Tuning combat
+
+Every attack is an **AttackData** you edit in the Inspector (`PlayerCombat` > Light Combo / Heavy Attack, `EnemyAI` > Attacks):
+
+| Field | Meaning |
+| --- | --- |
+| Damage | Hit points taken off. |
+| Windup / Active / Recovery | Seconds before the hit, while it can land, and after. The next combo hit or a dodge can cut into Recovery. |
+| Range / Arc | How far in front, and how wide (degrees), the swing reaches. |
+| Lunge | Metres the attacker steps in. |
+| Knockback / Stagger | How far the target is pushed and how long it is interrupted. |
+| Anim Trigger | Animator trigger to fire. Skipped if your Animator doesn't have it, so everything works without animations. |
+
+Animator parameters the scripts use when they exist: `Speed` (float), `Grounded` (bool), triggers `Jump`, `Dodge`, `Attack1`, `Attack2`, `Attack3`, `HeavyAttack`, `Hit`, `Die` (player) and `Attack`, `Hit`, `Die` (enemies). Without a `Die` animation, enemies simply tip over.
+
+Characters on the same **Team** (on `Health`) can't hurt each other. The player is set to Player and enemies to Enemy automatically; leave a training dummy on Neutral.

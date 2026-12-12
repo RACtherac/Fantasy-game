@@ -44,12 +44,17 @@ namespace FantasyGame.CameraSystem
         public float minDistance = 0.5f;
         public LayerMask collisionMask = ~0;
 
+        [Header("Shake")]
+        [Tooltip("Multiplies every shake. 0 = no camera shake.")]
+        public float shakeMultiplier = 1f;
+
         float yaw;
         float pitch = 15f;
         float currentDistance;
         Vector3 followPosition;
         Vector3 followVelocity;
         static readonly RaycastHit[] castHits = new RaycastHit[16];
+        float shakeStrength, shakeDuration, shakeTime;
 
         public float Yaw => yaw;
 
@@ -127,7 +132,27 @@ namespace FantasyGame.CameraSystem
             // Snap in quickly when blocked, ease back out when clear.
             currentDistance = wanted < currentDistance ? wanted : Mathf.Lerp(currentDistance, wanted, 1f - Mathf.Exp(-5f * dt));
 
-            transform.SetPositionAndRotation(followPosition + back * currentDistance, rotation);
+            Vector3 shake = Vector3.zero;
+            if (shakeTime > 0f)
+            {
+                shakeTime -= dt;
+                float fade = shakeDuration > 0f ? Mathf.Clamp01(shakeTime / shakeDuration) : 0f;
+                float s = shakeStrength * fade * shakeMultiplier * 0.4f; // metres of sway at strength 1 = 0.4
+                float n = Time.unscaledTime * 40f;
+                shake = rotation * new Vector3((Mathf.PerlinNoise(n, 0f) - 0.5f) * 2f * s, (Mathf.PerlinNoise(0f, n) - 0.5f) * 2f * s, 0f);
+            }
+
+            transform.SetPositionAndRotation(followPosition + back * currentDistance + shake, rotation);
+        }
+
+        /// <summary>Shakes the camera. Strength ~0.1 (light hit) to 1 (huge impact); a stronger shake replaces a weaker one.</summary>
+        public void Shake(float strength, float duration)
+        {
+            float remaining = shakeDuration > 0f ? shakeStrength * Mathf.Clamp01(shakeTime / shakeDuration) : 0f;
+            if (strength < remaining) return;
+            shakeStrength = strength;
+            shakeDuration = Mathf.Max(0.01f, duration);
+            shakeTime = shakeDuration;
         }
 
         static float NormalizeAngle(float angle) => angle > 180f ? angle - 360f : angle;

@@ -1,0 +1,28 @@
+{
+    "name": "FantasyGame.Editor.URP",
+    "rootNamespace": "FantasyGame.EditorTools",
+    "references": [
+        "FantasyGame.Editor",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "FANTASY_URP_INSTALLED"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.render-pipelines.universal",
+            "expression": "0.0.0",
+            "define": "FANTASY_URP_INSTALLED"
+        }
+    ],
+    "noEngineReferences": false
+}

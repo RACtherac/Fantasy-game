@@ -42,6 +42,17 @@ Third-person fantasy game in Unity **6000.6.9f1**. This repo holds scripts only:
 | Skip typing / continue | Space or Enter | A / Cross |
 | Close window / leave talk | Esc | B / Circle |
 
+## Render pipeline (URP)
+
+Unity 6 marks the Built-in Render Pipeline as deprecated. To move the project to URP, use **Fantasy Game > Switch to URP** once:
+
+1. Commit your work first, so git can undo the switch.
+2. Click **Switch**. It installs the Universal RP package, and Unity recompiles.
+3. The setup then finishes by itself. It creates `Assets/_Project/Settings/Rendering/URP.asset` (plus its renderer and a `Default.mat`) and makes it the active pipeline. It also converts Standard materials in `Assets/_Project` to URP Lit, and replaces Unity's built-in default material (pink in URP) on objects in the project's scenes and prefabs.
+4. Commit the changes, including `Packages/manifest.json`.
+
+Running it again is safe: it reuses the settings it made. New materials should use the **Universal Render Pipeline/Lit** shader.
+
 ## Setting up a test scene
 
 1. Open the folder in Unity Hub (**Add project from disk**). If Unity asks to enable the new Input System backends, click **Yes**. Or set **Edit > Project Settings > Player > Active Input Handling** to *Input System Package* or *Both*. The first time you add a TextMeshPro text, click **Import TMP Essentials**.
